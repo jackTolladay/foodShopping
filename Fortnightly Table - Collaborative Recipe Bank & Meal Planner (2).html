@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fortnightly Table — Shared Recipe Bank &amp; Shop Planner</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Fraunces -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+          },
+          colors: {
+            sand: {
+              50: '#FAF8F5',
+              100: '#F4EFE8',
+              200: '#E8DFD2',
+              300: '#D6C6B2',
+              800: '#3D352E',
+              900: '#27211C',
+            },
+            terracotta: {
+              50: '#FDF5F2',
+              100: '#FAE6DF',
+              500: '#C85A32',
+              600: '#B04A25',
+              700: '#8F391B',
+            },
+            sage: {
+              50: '#F3F7F4',
+              100: '#E1ECE4',
+              600: '#3F6E52',
+              700: '#2F553F',
+            },
+            amberwarm: {
+              50: '#FEF9EC',
+              100: '#FCEFCD',
+              600: '#B47412',
+              700: '#8F590B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #27211C;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4EFE8;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6C6B2;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B8A38B;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-terracotta-100 selection:text-terracotta-700">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-sand-50/95 backdrop-blur border-b border-sand-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Live Sync Status -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-terracotta-500 text-white flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-utensils text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-sand-900">Fortnightly Table</h1>
+            <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amberwarm-100 text-amberwarm-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-amberwarm-600"></span>
+              Connecting...
+            </span>
+          </div>
+          <p id="sync-detail-text" class="text-xs text-sand-800/70 hidden sm:block">Shared two-week recipe bank &amp; shopping list builder</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Active Spouse Switcher + Sheet Sync + Suggest Button -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- Active User Toggle ('Me' vs 'Wife') -->
+        <div class="bg-sand-200/80 p-1 rounded-2xl flex items-center border border-sand-300/60" role="group" aria-label="Active spouse selector">
+          <button type="button" id="user-me-btn" onclick="setActiveUser('Me')"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-sand-900 shadow-xs">
+            <span class="w-2 h-2 rounded-full bg-terracotta-500"></span>
+            Me
+          </button>
+          <button type="button" id="user-wife-btn" onclick="setActiveUser('Wife')"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-sand-800/75 hover:text-sand-900">
+            <span class="w-2 h-2 rounded-full bg-sage-600"></span>
+            Wife
+          </button>
+        </div>
+
+        <!-- Google Sheet Config Button -->
+        <button type="button" onclick="openSheetModal()"
+          class="px-3 py-2 rounded-2xl bg-white hover:bg-sand-100 text-sand-900 border border-sand-200 text-xs sm:text-sm font-medium transition flex items-center gap-2 shadow-2xs"
+          title="Configure Google Sheets Backend">
+          <i class="fa-solid fa-table text-sage-600"></i>
+          <span class="hidden md:inline">Google Sheet</span>
+          <span id="sheet-connected-dot" class="w-2 h-2 rounded-full bg-sage-600"></span>
+        </button>
+
+        <!-- Manual Sync Button -->
+        <button type="button" id="refresh-sync-btn" onclick="syncFromGoogleSheet(true)"
+          class="p-2.5 rounded-2xl bg-white hover:bg-sand-100 text-sand-900 border border-sand-200 text-xs sm:text-sm transition shadow-2xs"
+          title="Sync latest changes from Google Sheet">
+          <i id="refresh-icon" class="fa-solid fa-rotate"></i>
+        </button>
+
+        <!-- Suggest a Recipe CTA -->
+        <button type="button" onclick="openSuggestModal()"
+          class="px-3.5 py-2 rounded-2xl bg-terracotta-500 hover:bg-terracotta-600 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-sm">
+          <i class="fa-solid fa-plus"></i>
+          <span>Suggest Recipe</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile View Switcher -->
+    <div class="lg:hidden border-t border-sand-200 bg-sand-100/70 px-4 py-2 flex gap-2">
+      <button type="button" id="mobile-tab-browse" onclick="switchMobileTab('browse')"
+        class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-white text-sand-900 shadow-2xs flex items-center justify-center gap-2">
+        <i class="fa-solid fa-book-open text-terracotta-500"></i>
+        <span>Recipe Bank</span>
+        <span id="mobile-recipe-count" class="text-xs bg-sand-200 px-2 py-0.5 rounded-full">0</span>
+      </button>
+      <button type="button" id="mobile-tab-shop" onclick="switchMobileTab('shop')"
+        class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold text-sand-800/75 hover:text-sand-900 flex items-center justify-center gap-2">
+        <i class="fa-solid fa-basket-shopping text-sage-600"></i>
+        <span>Next Shop</span>
+        <span id="mobile-shop-count" class="text-xs bg-sage-600 text-white px-2 py-0.5 rounded-full">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT / MAIN COLUMN: Recipe Bank & Discovery -->
+    <section id="browse-section" class="lg:col-span-7 xl:col-span-8 flex flex-col gap-5">
+
+      <!-- Quick Fortnight Strategy Banner -->
+      <div class="bg-white border border-sand-200 rounded-3xl p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-calendar-week"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-sand-900">Beat the Breakfast &amp; Lunch Rut</h2>
+            <p class="text-xs sm:text-sm text-sand-800/80 mt-0.5 leading-relaxed">
+              Balance <span class="font-semibold text-sage-700">Week 1 (Fresh)</span> meals for days 1–6 with <span class="font-semibold text-amberwarm-700">Week 2 (Pantry/Freezer)</span> staples for days 7–14 so nothing spoils before your next shop.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+          <span class="text-xs font-medium text-sand-800/70 bg-sand-100 px-3 py-1.5 rounded-xl border border-sand-200">
+            Browsing as: <strong id="banner-active-user" class="text-terracotta-600">Me</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white border border-sand-200 rounded-3xl p-4 shadow-2xs flex flex-col gap-3.5">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-sand-800/40 text-sm"></i>
+          <input type="text" id="search-input" oninput="renderRecipes()"
+            placeholder="Search recipes or ingredients (e.g., feta, oats, wraps, eggs)..."
+            class="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm text-sand-900 placeholder:text-sand-800/45 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30 focus:border-terracotta-500 transition" />
+          <button type="button" id="clear-search-btn" onclick="clearSearch()"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-sand-800/50 hover:text-sand-900 p-1">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Meal Slot Filter -->
+          <div class="flex items-center gap-1 bg-sand-100 p-1 rounded-2xl overflow-x-auto max-w-full" id="slot-filters">
+            <button type="button" data-filter-slot="All" onclick="setFilter('slot', 'All')" class="filter-slot-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-sand-900 shadow-2xs transition">All Meals</button>
+            <button type="button" data-filter-slot="Breakfast" onclick="setFilter('slot', 'Breakfast')" class="filter-slot-btn px-3 py-1.5 rounded-xl text-xs font-medium text-sand-800/75 hover:text-sand-900 transition">Breakfast</button>
+            <button type="button" data-filter-slot="Lunch" onclick="setFilter('slot', 'Lunch')" class="filter-slot-btn px-3 py-1.5 rounded-xl text-xs font-medium text-sand-800/75 hover:text-sand-900 transition">Lunch</button>
+            <button type="button" data-filter-slot="Dinner" onclick="setFilter('slot', 'Dinner')" class="filter-slot-btn px-3 py-1.5 rounded-xl text-xs font-medium text-sand-800/75 hover:text-sand-900 transition">Dinner</button>
+          </div>
+
+          <!-- Shelf Life Filter -->
+          <select id="shelf-filter" onchange="setFilter('shelf', this.value)"
+            class="px-3 py-2 rounded-2xl bg-sand-100 border border-transparent hover:border-sand-300 text-xs font-semibold text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30 cursor-pointer">
+            <option value="All">All Shelf-Life Windows</option>
+            <option value="Week 1 (Fresh)">Week 1 (Fresh)</option>
+            <option value="Week 2 (Pantry/Freezer)">Week 2 (Pantry/Freezer)</option>
+          </select>
+
+          <!-- Status Filter -->
+          <select id="status-filter" onchange="setFilter('status', this.value)"
+            class="px-3 py-2 rounded-2xl bg-sand-100 border border-transparent hover:border-sand-300 text-xs font-semibold text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30 cursor-pointer">
+            <option value="All">All Statuses</option>
+            <option value="In Bank">In Bank (Tried &amp; Tested)</option>
+            <option value="Suggested">Suggested Ideas</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Recipe Grid Header -->
+      <div class="flex items-center justify-between px-1">
+        <h3 class="font-serif text-lg font-bold text-sand-900">
+          Recipe Bank <span id="recipe-results-count" class="font-sans text-xs font-semibold text-sand-800/60 ml-1.5">(0 recipes)</span>
+        </h3>
+        <div class="flex items-center gap-2 text-xs text-sand-800/70">
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-terracotta-500"></span> Me</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sage-600"></span> Wife</span>
+        </div>
+      </div>
+
+      <!-- Recipe Cards Grid -->
+      <div id="recipe-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- RIGHT COLUMN: Next Fortnight Shop & Consolidated Shopping List -->
+    <aside id="shop-section" class="hidden lg:flex lg:col-span-5 xl:col-span-4 flex-col gap-5 lg:sticky lg:top-20">
+
+      <!-- Selected Meals Card -->
+      <div class="bg-white border border-sand-200 rounded-3xl p-5 shadow-xs flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-sand-100 pb-3">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-sand-900 flex items-center gap-2">
+              <i class="fa-solid fa-basket-shopping text-terracotta-500"></i>
+              Next Fortnight Shop
+            </h2>
+            <p id="shop-cycle-label" class="text-xs text-sand-800/70 mt-0.5">Cycle: 2026-11-30 (14-day shop)</p>
+          </div>
+          <button type="button" id="clear-picks-btn" onclick="clearAllPicks()"
+            class="text-xs font-medium text-sand-800/60 hover:text-terracotta-600 px-2.5 py-1.5 rounded-xl hover:bg-terracotta-50 transition">
+            Clear All
+          </button>
+        </div>
+
+        <!-- Week 1 vs Week 2 Balance Meter -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-sage-50 border border-sage-100 rounded-2xl p-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sage-700">Week 1 (Fresh)</span>
+              <span id="w1-count-badge" class="text-xs font-bold bg-sage-600 text-white px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="week1-picks-list" class="mt-2 flex flex-col gap-1.5 max-h-36 overflow-y-auto pr-1">
+              <p class="text-xs text-sage-700/60 italic">No fresh meals picked yet</p>
+            </div>
+          </div>
+
+          <div class="bg-amberwarm-50 border border-amberwarm-100 rounded-2xl p-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amberwarm-700">Week 2 (Pantry)</span>
+              <span id="w2-count-badge" class="text-xs font-bold bg-amberwarm-600 text-white px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="week2-picks-list" class="mt-2 flex flex-col gap-1.5 max-h-36 overflow-y-auto pr-1">
+              <p class="text-xs text-amberwarm-700/60 italic">No pantry/freezer meals yet</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Consolidated Shopping List Generator -->
+      <div class="bg-white border border-sand-200 rounded-3xl p-5 shadow-xs flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-serif text-lg font-bold text-sand-900">Consolidated Shopping List</h3>
+            <p class="text-xs text-sand-800/70">Deduplicated &amp; grouped by supermarket aisle</p>
+          </div>
+          <span id="total-items-badge" class="text-xs font-bold bg-sand-100 text-sand-900 px-2.5 py-1 rounded-full border border-sand-200">0 items</span>
+        </div>
+
+        <!-- Copy Button -->
+        <button type="button" id="copy-list-btn" onclick="copyShoppingList()"
+          class="w-full py-3 px-4 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-regular fa-copy"></i>
+          <span>Copy List for Shopping App</span>
+        </button>
+
+        <!-- Grouped Checkboxes List -->
+        <div id="shopping-list-container" class="flex flex-col gap-4 max-h-[26rem] overflow-y-auto pr-1"></div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: SUGGEST / ADD A RECIPE                                       -->
+  <!-- ===================================================================== -->
+  <div id="suggest-modal" class="hidden fixed inset-0 z-50 bg-sand-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-sand-200 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-xl my-auto">
+      <div class="flex items-center justify-between border-b border-sand-100 pb-3.5">
+        <div>
+          <h3 class="font-serif text-xl font-bold text-sand-900">Suggest a Recipe Idea</h3>
+          <p class="text-xs text-sand-800/70 mt-0.5">Adding as <strong id="modal-active-user" class="text-terracotta-600">Me</strong> — syncs to Google Sheet</p>
+        </div>
+        <button type="button" onclick="closeSuggestModal()" class="w-9 h-9 rounded-xl bg-sand-100 hover:bg-sand-200 text-sand-800 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="suggest-form" onsubmit="handleRecipeSubmit(event)" class="mt-4 flex flex-col gap-4">
+        <div>
+          <label for="recipe-name" class="block text-xs font-bold text-sand-900 mb-1.5">Recipe Name *</label>
+          <input type="text" id="recipe-name" required placeholder="e.g., Halloumi & Roasted Pepper Wraps"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30 focus:border-terracotta-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="recipe-slot" class="block text-xs font-bold text-sand-900 mb-1.5">Meal Slot *</label>
+            <select id="recipe-slot" class="w-full px-3.5 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch" selected>Lunch</option>
+              <option value="Dinner">Dinner</option>
+            </select>
+          </div>
+          <div>
+            <label for="recipe-prep" class="block text-xs font-bold text-sand-900 mb-1.5">Prep Time (mins)</label>
+            <input type="number" min="1" max="300" id="recipe-prep" value="15"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="recipe-shelf" class="block text-xs font-bold text-sand-900 mb-1.5">Shelf-Life Window *</label>
+            <select id="recipe-shelf" class="w-full px-3.5 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30">
+              <option value="Week 1 (Fresh)">Week 1 (Fresh)</option>
+              <option value="Week 2 (Pantry/Freezer)">Week 2 (Pantry/Freezer)</option>
+            </select>
+          </div>
+          <div>
+            <label for="recipe-status" class="block text-xs font-bold text-sand-900 mb-1.5">Bank Status *</label>
+            <select id="recipe-status" class="w-full px-3.5 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30">
+              <option value="Suggested" selected>Suggested (New Idea to Try)</option>
+              <option value="In Bank">In Bank (Tried &amp; Tested)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="recipe-ingredients" class="block text-xs font-bold text-sand-900 mb-1.5">Ingredients (comma or new line separated) *</label>
+          <textarea id="recipe-ingredients" rows="3" required
+            placeholder="e.g., 200g feta, 1 pack wraps, 2 red peppers, 1 bag spinach"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30"></textarea>
+          <p class="text-[11px] text-sand-800/65 mt-1">Include quantities &amp; units like <code class="bg-sand-100 px-1 rounded">200g feta</code> or <code class="bg-sand-100 px-1 rounded">2 tins tomatoes</code> so items merge cleanly.</p>
+        </div>
+
+        <div>
+          <label for="recipe-notes" class="block text-xs font-bold text-sand-900 mb-1.5">Quick Method / Note (optional)</label>
+          <input type="text" id="recipe-notes" placeholder="e.g., Great batch-prepped on Sunday for work lunches"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm text-sand-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30" />
+        </div>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-sand-50 border border-sand-200 cursor-pointer">
+          <input type="checkbox" id="recipe-pick-immediately" class="w-4 h-4 rounded text-terracotta-500 focus:ring-terracotta-500" checked />
+          <span class="text-xs font-semibold text-sand-900">Also pick this meal for our Next Fortnight Shop</span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-sand-100">
+          <button type="button" onclick="closeSuggestModal()" class="px-4 py-2.5 rounded-2xl bg-sand-100 hover:bg-sand-200 text-sand-900 text-xs sm:text-sm font-semibold transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-2xl bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-check"></i>
+            <span>Save &amp; Sync Recipe</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: GOOGLE SHEETS BACKEND & APPS SCRIPT REFERENCE               -->
+  <!-- ===================================================================== -->
+  <div id="sheet-modal" class="hidden fixed inset-0 z-50 bg-sand-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-sand-200 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-xl my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-sand-100 pb-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center">
+            <i class="fa-solid fa-table"></i>
+          </div>
+          <div>
+            <h3 class="font-serif text-xl font-bold text-sand-900">Google Sheet Backend Connection</h3>
+            <p class="text-xs text-sand-800/70">Pre-configured to sync with your Apps Script endpoint</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSheetModal()" class="w-9 h-9 rounded-xl bg-sand-100 hover:bg-sand-200 text-sand-800 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 flex flex-col gap-4">
+        <div class="bg-sand-50 border border-sand-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sage-700">Connected Spreadsheet</span>
+            <p class="text-sm font-bold text-sand-900 mt-0.5">Fortnightly Recipe Bank &amp; Meal Planner</p>
+            <p class="text-xs text-sand-800/70 font-mono break-all mt-0.5">ID: 1MMGEkiPN1uqGohJOWqmWGcCIPiQajvvl41KZAcsMmYU</p>
+          </div>
+          <a href="https://docs.google.com/spreadsheets/d/1MMGEkiPN1uqGohJOWqmWGcCIPiQajvvl41KZAcsMmYU/edit" target="_blank" rel="noopener noreferrer"
+            class="px-3 py-2 rounded-xl bg-white hover:bg-sand-100 border border-sand-200 text-xs font-semibold text-sand-900 inline-flex items-center gap-1.5 shrink-0 transition">
+            <span>Open Sheet</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+          </a>
+        </div>
+
+        <div class="border border-sand-200 rounded-2xl p-4 flex flex-col gap-2.5">
+          <label for="webapp-url-input" class="text-xs font-bold text-sand-900">Apps Script Web App URL (/exec)</label>
+          <input type="url" id="webapp-url-input"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-sand-50 border border-sand-200 text-xs sm:text-sm font-mono text-sand-900 focus:outline-none focus:ring-2 focus:ring-sage-600/30 focus:border-sage-600" />
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="resetToDefaultUrl()"
+              class="px-3.5 py-2 rounded-xl bg-sand-100 hover:bg-sand-200 text-sand-800 text-xs font-semibold transition">
+              Reset Default URL
+            </button>
+            <button type="button" onclick="saveAndConnectSheet()"
+              class="px-5 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-2">
+              <i class="fa-solid fa-rotate"></i>
+              <span>Save &amp; Sync Now</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="border border-sand-200 rounded-2xl p-4 flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-sand-900">Apps Script Code (for Extensions &rarr; Apps Script)</span>
+            <button type="button" onclick="copyAppsScriptCode()"
+              class="px-3 py-1.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs">
+              <i class="fa-regular fa-copy"></i>
+              <span>Copy Apps Script</span>
+            </button>
+          </div>
+          <p class="text-xs text-sand-800/75 leading-relaxed">
+            Ensure your Apps Script deployment has <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, and re-deploy a <strong>New version</strong> whenever updating script code.
+          </p>
+          <pre id="apps-script-preview" class="bg-sand-900 text-sand-100 text-[11px] font-mono p-3 rounded-xl overflow-x-auto max-h-40 leading-relaxed"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. CONSTANTS & PRE-CONFIGURED APPS SCRIPT ENDPOINT
+    // -----------------------------------------------------------------------
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby99TkKLIahJF97rhzx5dov-0sBpwkduYl2jucxRFF4OSqEIqpiapRsZ7BEIjS6yfL2/exec';
+    const TARGET_SPREADSHEET_ID = '1MMGEkiPN1uqGohJOWqmWGcCIPiQajvvl41KZAcsMmYU';
+    const SHOP_CYCLE_KEY = '2026-11-30';
+
+    const STORAGE_KEY_RECIPES = 'fortnightly_table_recipes_v2';
+    const STORAGE_KEY_PLAN = 'fortnightly_table_plan_v2';
+    const STORAGE_KEY_CHECKED = 'fortnightly_table_checked_v2';
+    const STORAGE_KEY_USER = 'fortnightly_table_active_user_v2';
+    const STORAGE_KEY_SCRIPT_URL = 'fortnightly_table_script_url_v2';
+
+    const APPS_SCRIPT_BACKEND_CODE = `const SS = SpreadsheetApp.getActiveSpreadsheet();
+
+function doGet(e) {
+  try {
+    const recipes = sheetToObjects_('Recipes');
+    const ingredients = sheetToObjects_('Ingredients');
+    const plan = sheetToObjects_('Fortnight_Plan');
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, recipes, ingredients, plan }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const payload = JSON.parse(raw);
+    const action = payload.action;
+
+    if (action === 'add_recipe') {
+      const r = payload.recipe;
+      const rSheet = SS.getSheetByName('Recipes');
+      if (rSheet && r) {
+        rSheet.appendRow([
+          r.recipe_id, r.title, r.meal_slot, r.shelf_window,
+          r.status || 'Suggested', r.suggested_by, r.prep_mins || 15,
+          r.last_made || '', r.notes_or_url || ''
+        ]);
+      }
+      const ingSheet = SS.getSheetByName('Ingredients');
+      if (ingSheet && Array.isArray(payload.ingredients)) {
+        payload.ingredients.forEach(ing => {
+          ingSheet.appendRow([
+            r.recipe_id,
+            String(ing.item_name || '').toLowerCase(),
+            ing.quantity || 1,
+            ing.unit || '',
+            ing.aisle_category || 'Pantry & Tins',
+            Boolean(ing.pantry_staple)
+          ]);
+        });
+      }
+    } else if (action === 'promote_recipe') {
+      const sheet = SS.getSheetByName('Recipes');
+      if (sheet) {
+        const data = sheet.getDataRange().getValues();
+        for (let i = 1; i < data.length; i++) {
+          if (String(data[i][0]) === String(payload.recipe_id)) {
+            sheet.getRange(i + 1, 5).setValue('In Bank');
+            break;
+          }
+        }
+      }
+    } else if (action === 'sync_plan') {
+      const sheet = SS.getSheetByName('Fortnight_Plan');
+      if (sheet) {
+        const cycle = payload.shop_cycle || '${SHOP_CYCLE_KEY}';
+        const data = sheet.getDataRange().getValues();
+        for (let i = data.length - 1; i >= 1; i--) {
+          if (String(data[i][0]) === String(cycle)) {
+            sheet.deleteRow(i + 1);
+          }
+        }
+        (payload.items || []).forEach(item => {
+          sheet.appendRow([
+            cycle,
+            item.recipe_id,
+            item.servings_multiplier || 1,
+            item.picked_by || 'Me',
+            item.assigned_week || 'Week 1'
+          ]);
+        });
+      }
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, action }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function sheetToObjects_(name) {
+  const sheet = SS.getSheetByName(name);
+  if (!sheet) return [];
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const [headers, ...rows] = values;
+  return rows
+    .filter(r => r[0] !== '' && r[0] !== null && r[0] !== undefined)
+    .map(r => Object.fromEntries(headers.map((h, i) => [String(h).trim(), r[i]])));
+}`;
+
+    // -----------------------------------------------------------------------
+    // 2. STARTER RECIPES & INGREDIENTS (OFFLINE / INITIAL FALLBACK)
+    // -----------------------------------------------------------------------
+    const DEFAULT_RECIPES = [
+      {
+        recipe_id: 'REC-001',
+        title: 'Greek Yoghurt, Berry & Honey Seed Bowls',
+        meal_slot: 'Breakfast',
+        shelf_window: 'Week 1 (Fresh)',
+        status: 'In Bank',
+        suggested_by: 'Wife',
+        prep_mins: 5,
+        last_made: '2026-11-18',
+        notes_or_url: 'Use fresh berries in days 1–5 before switching to frozen berries.',
+        ingredientsList: [
+          { item_name: 'greek yoghurt', quantity: 500, unit: 'g', aisle_category: 'Dairy & Eggs' },
+          { item_name: 'fresh berries', quantity: 2, unit: 'punnet', aisle_category: 'Produce' },
+          { item_name: 'pumpkin seeds', quantity: 100, unit: 'g', aisle_category: 'Pantry & Tins' },
+          { item_name: 'runny honey', quantity: 1, unit: 'jar', aisle_category: 'Pantry & Tins' }
+        ]
+      },
+      {
+        recipe_id: 'REC-002',
+        title: 'Mediterranean Feta, Roasted Pepper & Spinach Wraps',
+        meal_slot: 'Lunch',
+        shelf_window: 'Week 1 (Fresh)',
+        status: 'In Bank',
+        suggested_by: 'Me',
+        prep_mins: 15,
+        last_made: '2026-11-20',
+        notes_or_url: 'Toast in a dry pan for 2 mins so feta softens.',
+        ingredientsList: [
+          { item_name: 'wraps', quantity: 1, unit: 'pack', aisle_category: 'Bakery' },
+          { item_name: 'feta', quantity: 200, unit: 'g', aisle_category: 'Dairy & Eggs' },
+          { item_name: 'red peppers', quantity: 2, unit: '', aisle_category: 'Produce' },
+          { item_name: 'spinach', quantity: 1, unit: 'bag', aisle_category: 'Produce' },
+          { item_name: 'hummus', quantity: 1, unit: 'tub', aisle_category: 'Dairy & Eggs' }
+        ]
+      },
+      {
+        recipe_id: 'REC-003',
+        title: 'Smashed Avocado & Poached Eggs on Sourdough',
+        meal_slot: 'Breakfast',
+        shelf_window: 'Week 1 (Fresh)',
+        status: 'In Bank',
+        suggested_by: 'Me',
+        prep_mins: 12,
+        last_made: '2026-11-19',
+        notes_or_url: 'Pick two slightly firm avocados so they ripen later in Week 1.',
+        ingredientsList: [
+          { item_name: 'sourdough bread', quantity: 1, unit: 'loaf', aisle_category: 'Bakery' },
+          { item_name: 'avocados', quantity: 3, unit: '', aisle_category: 'Produce' },
+          { item_name: 'eggs', quantity: 6, unit: '', aisle_category: 'Dairy & Eggs' },
+          { item_name: 'lemons', quantity: 1, unit: '', aisle_category: 'Produce' }
+        ]
+      },
+      {
+        recipe_id: 'REC-004',
+        title: 'Apple, Cinnamon & Walnut Baked Oats',
+        meal_slot: 'Breakfast',
+        shelf_window: 'Week 2 (Pantry/Freezer)',
+        status: 'In Bank',
+        suggested_by: 'Wife',
+        prep_mins: 25,
+        last_made: '2026-11-24',
+        notes_or_url: 'Bake a tray on Sunday of Week 2 for quick weekday mornings.',
+        ingredientsList: [
+          { item_name: 'rolled oats', quantity: 500, unit: 'g', aisle_category: 'Pantry & Tins' },
+          { item_name: 'apples', quantity: 2, unit: '', aisle_category: 'Produce' },
+          { item_name: 'walnuts', quantity: 100, unit: 'g', aisle_category: 'Pantry & Tins' },
+          { item_name: 'oat milk', quantity: 1, unit: 'l', aisle_category: 'Dairy & Eggs' },
+          { item_name: 'eggs', quantity: 2, unit: '', aisle_category: 'Dairy & Eggs' }
+        ]
+      },
+      {
+        recipe_id: 'REC-005',
+        title: 'Spiced Red Lentil & Tomato Soup with Rolls',
+        meal_slot: 'Lunch',
+        shelf_window: 'Week 2 (Pantry/Freezer)',
+        status: 'In Bank',
+        suggested_by: 'Me',
+        prep_mins: 25,
+        last_made: '2026-11-25',
+        notes_or_url: 'Uses long-life root veg, tins, and part-baked rolls for Week 2.',
+        ingredientsList: [
+          { item_name: 'red lentils', quantity: 300, unit: 'g', aisle_category: 'Pantry & Tins' },
+          { item_name: 'chopped tomatoes', quantity: 2, unit: 'tin', aisle_category: 'Pantry & Tins' },
+          { item_name: 'onions', quantity: 2, unit: '', aisle_category: 'Produce' },
+          { item_name: 'carrots', quantity: 3, unit: '', aisle_category: 'Produce' },
+          { item_name: 'bake-at-home rolls', quantity: 1, unit: 'pack', aisle_category: 'Bakery' }
+        ]
+      },
+      {
+        recipe_id: 'REC-006',
+        title: 'Freezer Berry & Peanut Butter Smoothie',
+        meal_slot: 'Breakfast',
+        shelf_window: 'Week 2 (Pantry/Freezer)',
+        status: 'Suggested',
+        suggested_by: 'Wife',
+        prep_mins: 5,
+        last_made: '',
+        notes_or_url: 'Easy fallback breakfast once fresh fruit runs low.',
+        ingredientsList: [
+          { item_name: 'frozen mixed berries', quantity: 1, unit: 'bag', aisle_category: 'Freezer' },
+          { item_name: 'peanut butter', quantity: 1, unit: 'jar', aisle_category: 'Pantry & Tins' },
+          { item_name: 'oat milk', quantity: 1, unit: 'l', aisle_category: 'Dairy & Eggs' }
+        ]
+      }
+    ];
+
+    const DEFAULT_PLAN = {
+      'REC-001': { picked_by: 'Wife', assigned_week: 'Week 1', servings_multiplier: 1 },
+      'REC-002': { picked_by: 'Me', assigned_week: 'Week 1', servings_multiplier: 1 },
+      'REC-004': { picked_by: 'Wife', assigned_week: 'Week 2', servings_multiplier: 1 },
+      'REC-005': { picked_by: 'Me', assigned_week: 'Week 2', servings_multiplier: 1 }
+    };
+
+    // -----------------------------------------------------------------------
+    // 3. STATE MANAGEMENT
+    // -----------------------------------------------------------------------
+    const state = {
+      activeUser: localStorage.getItem(STORAGE_KEY_USER) || 'Me',
+      scriptUrl: localStorage.getItem(STORAGE_KEY_SCRIPT_URL) || DEFAULT_SCRIPT_URL,
+      recipes: [],
+      plan: {}, // { [recipe_id]: { picked_by, assigned_week, servings_multiplier } }
+      checkedItems: JSON.parse(localStorage.getItem(STORAGE_KEY_CHECKED) || '{}'),
+      filters: {
+        slot: 'All',
+        shelf: 'All',
+        status: 'All'
+      },
+      syncMode: 'connecting', // 'synced' | 'offline' | 'connecting'
+      lastSyncedAt: null
+    };
+
+    // -----------------------------------------------------------------------
+    // 4. INITIALIZATION & SYNC
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('apps-script-preview').textContent = APPS_SCRIPT_BACKEND_CODE;
+      document.getElementById('webapp-url-input').value = state.scriptUrl;
+      loadFromLocalCache();
+      updateActiveUserUI();
+      updateSyncBadge();
+      renderAll();
+
+      if (state.scriptUrl) {
+        syncFromGoogleSheet(false);
+      } else {
+        state.syncMode = 'offline';
+        updateSyncBadge();
+      }
+    });
+
+    function loadFromLocalCache() {
+      try {
+        const cachedRecipes = localStorage.getItem(STORAGE_KEY_RECIPES);
+        const cachedPlan = localStorage.getItem(STORAGE_KEY_PLAN);
+        if (cachedRecipes) {
+          state.recipes = JSON.parse(cachedRecipes);
+          state.plan = cachedPlan ? JSON.parse(cachedPlan) : {};
+        } else {
+          state.recipes = cloneDeep(DEFAULT_RECIPES);
+          state.plan = cloneDeep(DEFAULT_PLAN);
+          saveToLocalCache();
+        }
+      } catch (err) {
+        console.error('Local cache read error:', err);
+        state.recipes = cloneDeep(DEFAULT_RECIPES);
+        state.plan = cloneDeep(DEFAULT_PLAN);
+      }
+    }
+
+    function saveToLocalCache() {
+      localStorage.setItem(STORAGE_KEY_RECIPES, JSON.stringify(state.recipes));
+      localStorage.setItem(STORAGE_KEY_PLAN, JSON.stringify(state.plan));
+      localStorage.setItem(STORAGE_KEY_CHECKED, JSON.stringify(state.checkedItems));
+    }
+
+    function updateSyncBadge() {
+      const badge = document.getElementById('sync-status-badge');
+      const detail = document.getElementById('sync-detail-text');
+      const dot = document.getElementById('sheet-connected-dot');
+
+      if (!state.scriptUrl) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sand-200 text-sand-800';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sand-800"></span> Local Only';
+        detail.textContent = 'Running offline with local browser storage';
+        dot.classList.add('hidden');
+        return;
+      }
+
+      dot.classList.remove('hidden');
+      if (state.syncMode === 'synced') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sage-100 text-sage-700';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sage-600"></span> Sheet Synced';
+        detail.textContent = state.lastSyncedAt
+          ? `Live with Google Sheet • Last synced ${state.lastSyncedAt}`
+          : 'Live with Google Sheet';
+      } else if (state.syncMode === 'offline') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amberwarm-100 text-amberwarm-700';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amberwarm-600"></span> Offline Fallback';
+        detail.textContent = 'Using local cache — click Sync to retry Google Sheet';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amberwarm-100 text-amberwarm-700';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amberwarm-600 animate-pulse"></span> Syncing...';
+        detail.textContent = 'Connecting to Google Apps Script backend...';
+      }
+    }
+
+    async function syncFromGoogleSheet(showFeedback = false) {
+      if (!state.scriptUrl) {
+        if (showFeedback) showToast('No Google Sheet URL configured. Using local storage.', 'info');
+        return;
+      }
+
+      state.syncMode = 'connecting';
+      updateSyncBadge();
+      const icon = document.getElementById('refresh-icon');
+      if (icon) icon.classList.add('fa-spin');
+
+      try {
+        const res = await fetch(state.scriptUrl, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (!data || data.ok === false) {
+          throw new Error((data && data.error) || 'Apps Script returned ok:false');
+        }
+
+        const sheetRecipes = Array.isArray(data.recipes) ? data.recipes : [];
+        const sheetIngredients = Array.isArray(data.ingredients) ? data.ingredients : [];
+        const sheetPlan = Array.isArray(data.plan) ? data.plan : [];
+
+        if (sheetRecipes.length > 0) {
+          // Group ingredients by recipe_id
+          const ingByRecipe = new Map();
+          sheetIngredients.forEach(ing => {
+            const rid = String(ing.recipe_id || '').trim();
+            if (!rid) return;
+            if (!ingByRecipe.has(rid)) ingByRecipe.set(rid, []);
+            ingByRecipe.get(rid).push({
+              item_name: String(ing.item_name || '').trim(),
+              quantity: parseFloat(ing.quantity) || 1,
+              unit: String(ing.unit || '').trim(),
+              aisle_category: String(ing.aisle_category || '').trim() || categorizeIngredient(ing.item_name || ''),
+              pantry_staple: Boolean(ing.pantry_staple)
+            });
+          });
+
+          state.recipes = sheetRecipes.map(r => {
+            const rid = String(r.recipe_id || '').trim();
+            return {
+              recipe_id: rid,
+              title: String(r.title || 'Untitled Recipe').trim(),
+              meal_slot: String(r.meal_slot || 'Lunch').trim(),
+              shelf_window: normalizeShelfWindow(r.shelf_window),
+              status: String(r.status || 'In Bank').trim(),
+              suggested_by: String(r.suggested_by || 'Me').trim(),
+              prep_mins: Number(r.prep_mins) || 15,
+              last_made: r.last_made ? String(r.last_made) : '',
+              notes_or_url: r.notes_or_url ? String(r.notes_or_url) : '',
+              ingredientsList: ingByRecipe.get(rid) || []
+            };
+          });
+
+          const nextPlan = {};
+          sheetPlan
+            .filter(p => !p.shop_cycle || String(p.shop_cycle) === SHOP_CYCLE_KEY)
+            .forEach(p => {
+              const rid = String(p.recipe_id || '').trim();
+              if (rid) {
+                nextPlan[rid] = {
+                  picked_by: String(p.picked_by || 'Me').trim(),
+                  assigned_week: String(p.assigned_week || 'Week 1').trim(),
+                  servings_multiplier: Number(p.servings_multiplier) || 1
+                };
+              }
+            });
+          state.plan = nextPlan;
+        }
+
+        state.syncMode = 'synced';
+        state.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        saveToLocalCache();
+        updateSyncBadge();
+        renderAll();
+
+        if (showFeedback) {
+          showToast('Synced latest recipes & fortnight plan from Google Sheet!', 'success');
+        }
+      } catch (err) {
+        console.warn('GET sync fallback to local cache:', err);
+        state.syncMode = 'offline';
+        updateSyncBadge();
+        if (showFeedback) {
+          showToast('Could not reach Google Sheet — showing saved local copy.', 'error');
+        }
+      } finally {
+        if (icon) icon.classList.remove('fa-spin');
+      }
+    }
+
+    async function postActionToSheet(payload, successLabel) {
+      if (!state.scriptUrl) {
+        state.syncMode = 'offline';
+        updateSyncBadge();
+        return;
+      }
+
+      try {
+        // text/plain avoids browser CORS preflight OPTIONS requests on Google Apps Script
+        const res = await fetch(state.scriptUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_) {
+          data = { ok: res.ok };
+        }
+
+        if (data && data.ok === false) {
+          throw new Error(data.error || 'Write rejected by script');
+        }
+
+        state.syncMode = 'synced';
+        state.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        updateSyncBadge();
+        if (successLabel) {
+          showToast(`${successLabel} (synced to Sheet)`, 'success');
+        }
+      } catch (err) {
+        console.warn('POST sync error, kept locally:', err);
+        state.syncMode = 'offline';
+        updateSyncBadge();
+        showToast('Saved locally — Sheet sync will retry when online.', 'info');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. USER & RECIPE ACTIONS (add_recipe, promote_recipe, sync_plan)
+    // -----------------------------------------------------------------------
+    function setActiveUser(user) {
+      state.activeUser = user;
+      localStorage.setItem(STORAGE_KEY_USER, user);
+      updateActiveUserUI();
+      showToast(`Switched profile to ${user}`, 'info');
+    }
+
+    function updateActiveUserUI() {
+      const meBtn = document.getElementById('user-me-btn');
+      const wifeBtn = document.getElementById('user-wife-btn');
+      const bannerUser = document.getElementById('banner-active-user');
+      const modalUser = document.getElementById('modal-active-user');
+
+      if (state.activeUser === 'Me') {
+        meBtn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-sand-900 shadow-xs';
+        wifeBtn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-sand-800/75 hover:text-sand-900';
+        bannerUser.className = 'text-terracotta-600 font-bold';
+        modalUser.className = 'text-terracotta-600 font-bold';
+      } else {
+        wifeBtn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-sand-900 shadow-xs';
+        meBtn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-sand-800/75 hover:text-sand-900';
+        bannerUser.className = 'text-sage-700 font-bold';
+        modalUser.className = 'text-sage-700 font-bold';
+      }
+      bannerUser.textContent = state.activeUser;
+      modalUser.textContent = state.activeUser;
+    }
+
+    function setFilter(type, value) {
+      state.filters[type] = value;
+      if (type === 'slot') {
+        document.querySelectorAll('.filter-slot-btn').forEach(btn => {
+          if (btn.dataset.filterSlot === value) {
+            btn.className = 'filter-slot-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-sand-900 shadow-2xs transition';
+          } else {
+            btn.className = 'filter-slot-btn px-3 py-1.5 rounded-xl text-xs font-medium text-sand-800/75 hover:text-sand-900 transition';
+          }
+        });
+      }
+      renderRecipes();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      renderRecipes();
+    }
+
+    function handleRecipeSubmit(event) {
+      event.preventDefault();
+      const title = document.getElementById('recipe-name').value.trim();
+      const mealSlot = document.getElementById('recipe-slot').value;
+      const prepMins = parseInt(document.getElementById('recipe-prep').value, 10) || 15;
+      const shelfWindow = normalizeShelfWindow(document.getElementById('recipe-shelf').value);
+      const status = document.getElementById('recipe-status').value;
+      const rawIngredients = document.getElementById('recipe-ingredients').value.trim();
+      const notesOrUrl = document.getElementById('recipe-notes').value.trim();
+      const alsoPick = document.getElementById('recipe-pick-immediately').checked;
+
+      if (!title || !rawIngredients) return;
+
+      const ingredientsList = rawIngredients
+        .split(/[\n,]+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(parseIngredientToken);
+
+      const newRecipe = {
+        recipe_id: 'REC-' + Date.now(),
+        title,
+        meal_slot: mealSlot,
+        shelf_window: shelfWindow,
+        status,
+        suggested_by: state.activeUser,
+        prep_mins: prepMins,
+        last_made: '',
+        notes_or_url: notesOrUrl,
+        ingredientsList
+      };
+
+      state.recipes.unshift(newRecipe);
+      if (alsoPick) {
+        state.plan[newRecipe.recipe_id] = {
+          picked_by: state.activeUser,
+          assigned_week: shelfWindow.includes('Week 2') ? 'Week 2' : 'Week 1',
+          servings_multiplier: 1
+        };
+      }
+
+      saveToLocalCache();
+      renderAll();
+      closeSuggestModal();
+      document.getElementById('suggest-form').reset();
+      document.getElementById('recipe-pick-immediately').checked = true;
+
+      postActionToSheet({
+        action: 'add_recipe',
+        recipe: {
+          recipe_id: newRecipe.recipe_id,
+          title: newRecipe.title,
+          meal_slot: newRecipe.meal_slot,
+          shelf_window: newRecipe.shelf_window,
+          status: newRecipe.status,
+          suggested_by: newRecipe.suggested_by,
+          prep_mins: newRecipe.prep_mins,
+          last_made: newRecipe.last_made,
+          notes_or_url: newRecipe.notes_or_url
+        },
+        ingredients: ingredientsList
+      }, `Added "${title}"`);
+
+      if (alsoPick) {
+        pushPlanToSheet();
+      }
+    }
+
+    function promoteToBank(recipeId) {
+      const recipe = state.recipes.find(r => r.recipe_id === recipeId);
+      if (!recipe) return;
+      recipe.status = 'In Bank';
+      saveToLocalCache();
+      renderRecipes();
+
+      postActionToSheet({
+        action: 'promote_recipe',
+        recipe_id: recipeId
+      }, `Promoted "${recipe.title}" to Bank`);
+    }
+
+    function togglePickRecipe(recipeId) {
+      const recipe = state.recipes.find(r => r.recipe_id === recipeId);
+      if (!recipe) return;
+
+      if (state.plan[recipeId]) {
+        delete state.plan[recipeId];
+        showToast(`Removed "${recipe.title}" from Next Shop`, 'info');
+      } else {
+        state.plan[recipeId] = {
+          picked_by: state.activeUser,
+          assigned_week: recipe.shelf_window.includes('Week 2') ? 'Week 2' : 'Week 1',
+          servings_multiplier: 1
+        };
+        showToast(`Picked "${recipe.title}" (${state.activeUser})`, 'success');
+      }
+
+      saveToLocalCache();
+      renderAll();
+      pushPlanToSheet();
+    }
+
+    function clearAllPicks() {
+      if (Object.keys(state.plan).length === 0) return;
+      state.plan = {};
+      state.checkedItems = {};
+      saveToLocalCache();
+      renderAll();
+      showToast('Cleared Next Fortnight Shop picks', 'info');
+      pushPlanToSheet();
+    }
+
+    function pushPlanToSheet() {
+      const items = Object.entries(state.plan).map(([recipe_id, entry]) => ({
+        recipe_id,
+        servings_multiplier: entry.servings_multiplier || 1,
+        picked_by: entry.picked_by || state.activeUser,
+        assigned_week: entry.assigned_week || 'Week 1'
+      }));
+
+      postActionToSheet({
+        action: 'sync_plan',
+        shop_cycle: SHOP_CYCLE_KEY,
+        items
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. INGREDIENT CONSOLIDATION & AISLE EXPORT
+    // -----------------------------------------------------------------------
+    function normalizeShelfWindow(val) {
+      const str = String(val || '').toLowerCase();
+      return str.includes('week 2') || str.includes('pantry') || str.includes('freezer')
+        ? 'Week 2 (Pantry/Freezer)'
+        : 'Week 1 (Fresh)';
+    }
+
+    function categorizeIngredient(itemName) {
+      const lower = String(itemName || '').toLowerCase();
+      if (/(spinach|pepper|tomato|avocado|onion|cucumber|mint|lemon|apple|berr|potato|carrot|mushroom|lettuce|garlic|herb|coriander|broccoli|courgette|banana)/.test(lower)) {
+        return 'Produce';
+      }
+      if (/(yoghurt|yogurt|feta|egg|halloumi|cheese|milk|creme fraiche|butter|cream|mozzarella|cheddar)/.test(lower)) {
+        return 'Dairy & Eggs';
+      }
+      if (/(wrap|bread|sourdough|roll|pitta|bagel|tortilla|croissant|bun)/.test(lower)) {
+        return 'Bakery';
+      }
+      if (/(frozen|ice cream|peas|edamame)/.test(lower)) {
+        return 'Freezer';
+      }
+      if (/(bacon|chicken|beef|pork|salmon|sausage|mince|ham|turkey|lardon)/.test(lower)) {
+        return 'Meat & Fish';
+      }
+      return 'Pantry & Tins';
+    }
+
+    function parseIngredientToken(raw) {
+      const cleaned = String(raw || '').trim();
+      const match = cleaned.match(/^(\d+(?:\.\d+)?)\s*(g|kg|ml|l|pack|packs|tin|tins|jar|jars|bag|bags|tub|tubs|punnet|punnets|loaf|loaves|bunch|bunches|cube|cubes)?\s+(.+)$/i);
+      if (match) {
+        const qty = parseFloat(match[1]) || 1;
+        let unit = (match[2] || '').toLowerCase();
+        const unitMap = {
+          packs: 'pack', tins: 'tin', jars: 'jar', bags: 'bag',
+          tubs: 'tub', punnets: 'punnet', loaves: 'loaf', bunches: 'bunch', cubes: 'cube'
+        };
+        if (unitMap[unit]) unit = unitMap[unit];
+        const name = match[3].trim();
+        return {
+          item_name: name.toLowerCase(),
+          quantity: qty,
+          unit,
+          aisle_category: categorizeIngredient(name),
+          pantry_staple: false
+        };
+      }
+      return {
+        item_name: cleaned.toLowerCase(),
+        quantity: 1,
+        unit: '',
+        aisle_category: categorizeIngredient(cleaned),
+        pantry_staple: false
+      };
+    }
+
+    function buildConsolidatedShoppingList() {
+      const pickedIds = Object.keys(state.plan);
+      const pickedRecipes = state.recipes.filter(r => pickedIds.includes(r.recipe_id));
+      const consolidatedMap = new Map();
+
+      pickedRecipes.forEach(recipe => {
+        const planEntry = state.plan[recipe.recipe_id] || {};
+        const mult = Number(planEntry.servings_multiplier) || 1;
+        const list = Array.isArray(recipe.ingredientsList) && recipe.ingredientsList.length > 0
+          ? recipe.ingredientsList
+          : [];
+
+        list.forEach(ing => {
+          const itemName = String(ing.item_name || '').trim();
+          if (!itemName) return;
+          const unit = String(ing.unit || '').toLowerCase().trim();
+          const qty = (Number(ing.quantity) || 1) * mult;
+          const key = `${itemName.toLowerCase()}__${unit}`;
+
+          if (consolidatedMap.has(key)) {
+            const existing = consolidatedMap.get(key);
+            existing.qty += qty;
+            if (!existing.sources.includes(recipe.title)) {
+              existing.sources.push(recipe.title);
+            }
+          } else {
+            consolidatedMap.set(key, {
+              key,
+              qty,
+              unit,
+              displayName: itemName.charAt(0).toUpperCase() + itemName.slice(1),
+              category: ing.aisle_category || categorizeIngredient(itemName),
+              sources: [recipe.title]
+            });
+          }
+        });
+      });
+
+      const grouped = {
+        'Produce': [],
+        'Dairy & Eggs': [],
+        'Bakery': [],
+        'Meat & Fish': [],
+        'Pantry & Tins': [],
+        'Freezer': []
+      };
+
+      consolidatedMap.forEach(item => {
+        if (!grouped[item.category]) grouped[item.category] = [];
+        grouped[item.category].push(item);
+      });
+
+      return { grouped, totalCount: consolidatedMap.size, pickedRecipes };
+    }
+
+    function formatShoppingItemLine(item) {
+      const qtyStr = Number.isInteger(item.qty) ? item.qty : item.qty.toFixed(1);
+      if (!item.unit) {
+        return `${qtyStr}x ${item.displayName}`;
+      }
+      if (item.unit === 'g' || item.unit === 'kg' || item.unit === 'ml' || item.unit === 'l') {
+        return `${qtyStr}${item.unit} ${item.displayName}`;
+      }
+      const pluralUnit = item.qty > 1 ? `${item.unit}s` : item.unit;
+      return `${qtyStr} ${pluralUnit} ${item.displayName}`;
+    }
+
+    function toggleShoppingItemCheck(key) {
+      state.checkedItems[key] = !state.checkedItems[key];
+      saveToLocalCache();
+      renderShopSidebar();
+    }
+
+    function copyShoppingList() {
+      const { grouped, totalCount } = buildConsolidatedShoppingList();
+      if (totalCount === 0) {
+        showToast('Pick at least one meal first to generate a list.', 'info');
+        return;
+      }
+
+      const lines = [];
+      Object.entries(grouped).forEach(([category, items]) => {
+        const unchecked = items.filter(i => !state.checkedItems[i.key]);
+        if (unchecked.length > 0) {
+          lines.push(`--- ${category.toUpperCase()} ---`);
+          unchecked.forEach(item => lines.push(formatShoppingItemLine(item)));
+          lines.push('');
+        }
+      });
+
+      const plainText = lines.join('\n').trim();
+      if (!plainText) {
+        showToast('All shopping items are already ticked off!', 'info');
+        return;
+      }
+
+      const textarea = document.createElement('textarea');
+      textarea.value = plainText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied clean shopping list for your shopping app!', 'success');
+      } catch (err) {
+        showToast('Unable to copy automatically—please copy manually.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. UI RENDERING
+    // -----------------------------------------------------------------------
+    function renderAll() {
+      renderRecipes();
+      renderShopSidebar();
+    }
+
+    function renderRecipes() {
+      const grid = document.getElementById('recipe-grid');
+      const searchInput = document.getElementById('search-input');
+      const query = searchInput.value.trim().toLowerCase();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', query.length === 0);
+
+      const filtered = state.recipes.filter(recipe => {
+        if (state.filters.slot !== 'All' && recipe.meal_slot !== state.filters.slot) return false;
+        if (state.filters.shelf !== 'All' && normalizeShelfWindow(recipe.shelf_window) !== state.filters.shelf) return false;
+        if (state.filters.status !== 'All' && recipe.status !== state.filters.status) return false;
+        if (query) {
+          const ingText = (recipe.ingredientsList || []).map(i => `${i.quantity || ''} ${i.unit || ''} ${i.item_name || ''}`).join(' ');
+          const hay = `${recipe.title} ${ingText} ${recipe.notes_or_url || ''} ${recipe.suggested_by || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('recipe-results-count').textContent = `(${filtered.length} ${filtered.length === 1 ? 'recipe' : 'recipes'})`;
+      document.getElementById('mobile-recipe-count').textContent = state.recipes.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white border border-sand-200 rounded-3xl p-8 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-sand-100 text-sand-800/60 flex items-center justify-center mx-auto mb-3">
+              <i class="fa-solid fa-bowl-food text-xl"></i>
+            </div>
+            <h4 class="font-serif text-lg font-bold text-sand-900">No matching recipes found</h4>
+            <p class="text-xs sm:text-sm text-sand-800/70 mt-1 max-w-md mx-auto">Try clearing your filters or suggest a new breakfast or lunch idea for your next two-week shop.</p>
+            <button type="button" onclick="openSuggestModal()" class="mt-4 px-4 py-2 rounded-2xl bg-terracotta-500 text-white text-xs font-semibold hover:bg-terracotta-600 transition">
+              + Suggest a New Idea
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(recipe => {
+        const pickInfo = state.plan[recipe.recipe_id];
+        const isPicked = Boolean(pickInfo);
+        const shelfNorm = normalizeShelfWindow(recipe.shelf_window);
+        const isWeek1 = shelfNorm.includes('Week 1');
+        const isSuggested = recipe.status === 'Suggested';
+        const authorDotColor = recipe.suggested_by === 'Me' ? 'bg-terracotta-500' : 'bg-sage-600';
+
+        const shelfBadgeClass = isWeek1
+          ? 'bg-sage-100 text-sage-700 border-sage-200/60'
+          : 'bg-amberwarm-100 text-amberwarm-700 border-amberwarm-200/60';
+
+        const slotIcon = recipe.meal_slot === 'Breakfast'
+          ? 'fa-mug-hot'
+          : recipe.meal_slot === 'Lunch'
+            ? 'fa-bread-slice'
+            : 'fa-plate-wheat';
+
+        const ingredientChips = (recipe.ingredientsList || [])
+          .slice(0, 5)
+          .map(ing => formatShoppingItemLine({
+            qty: Number(ing.quantity) || 1,
+            unit: ing.unit || '',
+            displayName: (ing.item_name || '').charAt(0).toUpperCase() + (ing.item_name || '').slice(1)
+          }));
+
+        return `
+          <article class="bg-white border ${isPicked ? 'border-terracotta-500 ring-2 ring-terracotta-500/15' : 'border-sand-200'} rounded-3xl p-4 sm:p-5 shadow-2xs hover:shadow-sm transition flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-sand-100 text-sand-900">
+                    <i class="fa-solid ${slotIcon} text-terracotta-500 text-[10px]"></i>
+                    ${escapeHtml(recipe.meal_slot)}
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-bold border ${shelfBadgeClass}">
+                    ${escapeHtml(shelfNorm)}
+                  </span>
+                </div>
+
+                ${isSuggested
+                  ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-terracotta-50 text-terracotta-700 border border-terracotta-100">
+                      <i class="fa-solid fa-lightbulb text-[10px]"></i> Suggested
+                     </span>`
+                  : `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-semibold text-sand-800/60">
+                      <i class="fa-solid fa-circle-check text-sage-600 text-[10px]"></i> In Bank
+                     </span>`
+                }
+              </div>
+
+              <div>
+                <h4 class="font-serif text-base sm:text-lg font-bold text-sand-900 leading-snug">${escapeHtml(recipe.title)}</h4>
+                <div class="flex items-center gap-3 mt-1.5 text-xs text-sand-800/70">
+                  <span class="inline-flex items-center gap-1.5 font-medium">
+                    <span class="w-2 h-2 rounded-full ${authorDotColor}"></span>
+                    Added by ${escapeHtml(recipe.suggested_by || 'Me')}
+                  </span>
+                  <span>&bull;</span>
+                  <span class="inline-flex items-center gap-1">
+                    <i class="fa-regular fa-clock"></i> ${escapeHtml(String(recipe.prep_mins || 15))} mins
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${ingredientChips.map(ing => `
+                  <span class="text-[11px] px-2.5 py-1 rounded-lg bg-sand-50 border border-sand-200/80 text-sand-800">
+                    ${escapeHtml(ing)}
+                  </span>
+                `).join('')}
+              </div>
+
+              ${recipe.notes_or_url ? `<p class="text-xs text-sand-800/75 italic bg-sand-50/70 px-3 py-2 rounded-xl border border-sand-100">"${escapeHtml(recipe.notes_or_url)}"</p>` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-sand-100 flex items-center justify-between gap-2">
+              ${isSuggested ? `
+                <button type="button" onclick="promoteToBank('${recipe.recipe_id}')"
+                  class="px-3 py-2 rounded-xl bg-sand-100 hover:bg-sage-100 text-sand-900 hover:text-sage-700 text-xs font-semibold transition flex items-center gap-1.5"
+                  title="Promote suggestion into your permanent bank">
+                  <i class="fa-solid fa-star text-amberwarm-600"></i>
+                  <span>Promote to Bank</span>
+                </button>
+              ` : '<div></div>'}
+
+              <button type="button" onclick="togglePickRecipe('${recipe.recipe_id}')"
+                class="ml-auto px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+                  isPicked
+                    ? 'bg-terracotta-500 hover:bg-terracotta-600 text-white shadow-2xs'
+                    : 'bg-sand-100 hover:bg-sand-200 text-sand-900'
+                }">
+                <i class="fa-solid ${isPicked ? 'fa-check' : 'fa-plus'}"></i>
+                <span>${isPicked ? `Picked (${escapeHtml(pickInfo.picked_by)})` : 'Pick for Next Shop'}</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderShopSidebar() {
+      const { grouped, totalCount, pickedRecipes } = buildConsolidatedShoppingList();
+
+      document.getElementById('mobile-shop-count').textContent = pickedRecipes.length;
+      document.getElementById('total-items-badge').textContent = `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
+
+      const w1Recipes = pickedRecipes.filter(r => normalizeShelfWindow(r.shelf_window).includes('Week 1'));
+      const w2Recipes = pickedRecipes.filter(r => !normalizeShelfWindow(r.shelf_window).includes('Week 1'));
+
+      document.getElementById('w1-count-badge').textContent = w1Recipes.length;
+      document.getElementById('w2-count-badge').textContent = w2Recipes.length;
+
+      document.getElementById('week1-picks-list').innerHTML = w1Recipes.length === 0
+        ? '<p class="text-xs text-sage-700/60 italic">No fresh meals picked yet</p>'
+        : w1Recipes.map(r => renderPickedMiniPill(r)).join('');
+
+      document.getElementById('week2-picks-list').innerHTML = w2Recipes.length === 0
+        ? '<p class="text-xs text-amberwarm-700/60 italic">No pantry/freezer meals yet</p>'
+        : w2Recipes.map(r => renderPickedMiniPill(r)).join('');
+
+      const container = document.getElementById('shopping-list-container');
+      if (totalCount === 0) {
+        container.innerHTML = `
+          <div class="bg-sand-50 border border-dashed border-sand-300 rounded-2xl p-6 text-center">
+            <i class="fa-solid fa-cart-plus text-sand-800/40 text-2xl mb-2"></i>
+            <p class="text-xs font-semibold text-sand-900">Your fortnightly shopping list is empty</p>
+            <p class="text-xs text-sand-800/65 mt-1">Click <strong>"Pick for Next Shop"</strong> on any recipe card to auto-build your list.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const categoryIcons = {
+        'Produce': 'fa-carrot text-sage-600',
+        'Dairy & Eggs': 'fa-egg text-amberwarm-600',
+        'Bakery': 'fa-bread-slice text-terracotta-500',
+        'Meat & Fish': 'fa-drumstick-bite text-terracotta-700',
+        'Pantry & Tins': 'fa-jar text-sand-800',
+        'Freezer': 'fa-snowflake text-sky-600'
+      };
+
+      container.innerHTML = Object.entries(grouped)
+        .filter(([, items]) => items.length > 0)
+        .map(([category, items]) => `
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-sand-800/75 flex items-center gap-1.5">
+                <i class="fa-solid ${categoryIcons[category] || 'fa-tag'}"></i>
+                ${category}
+              </span>
+              <span class="text-[11px] font-medium text-sand-800/50">${items.length}</span>
+            </div>
+            <div class="bg-sand-50/80 border border-sand-200/80 rounded-2xl divide-y divide-sand-200/60">
+              ${items.map(item => {
+                const isChecked = Boolean(state.checkedItems[item.key]);
+                return `
+                  <label class="flex items-start gap-3 p-2.5 cursor-pointer hover:bg-sand-100/70 transition first:rounded-t-2xl last:rounded-b-2xl">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleShoppingItemCheck('${escapeHtml(item.key)}')"
+                      class="mt-0.5 w-4 h-4 rounded text-sage-600 focus:ring-sage-600 cursor-pointer" />
+                    <div class="flex-1 min-w-0">
+                      <p class="text-xs sm:text-sm font-medium ${isChecked ? 'line-through text-sand-800/45' : 'text-sand-900'}">
+                        ${escapeHtml(formatShoppingItemLine(item))}
+                      </p>
+                      <p class="text-[10px] text-sand-800/55 truncate">For: ${escapeHtml(item.sources.join(', '))}</p>
+                    </div>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+    }
+
+    function renderPickedMiniPill(recipe) {
+      const pick = state.plan[recipe.recipe_id];
+      const badgeColor = pick && pick.picked_by === 'Me' ? 'bg-terracotta-500' : 'bg-sage-600';
+      return `
+        <div class="bg-white/90 border border-sand-200/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1.5 text-xs">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-1.5 h-1.5 rounded-full ${badgeColor} shrink-0" title="Picked by ${pick ? pick.picked_by : ''}"></span>
+            <span class="font-medium text-sand-900 truncate">${escapeHtml(recipe.title)}</span>
+          </div>
+          <button type="button" onclick="togglePickRecipe('${recipe.recipe_id}')" class="text-sand-800/45 hover:text-terracotta-600 shrink-0 px-1" title="Remove">
+            <i class="fa-solid fa-xmark text-[11px]"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. MODALS, MOBILE TABS & UTILITIES
+    // -----------------------------------------------------------------------
+    function openSuggestModal() {
+      updateActiveUserUI();
+      document.getElementById('suggest-modal').classList.remove('hidden');
+      document.getElementById('recipe-name').focus();
+    }
+
+    function closeSuggestModal() {
+      document.getElementById('suggest-modal').classList.add('hidden');
+    }
+
+    function openSheetModal() {
+      document.getElementById('webapp-url-input').value = state.scriptUrl;
+      document.getElementById('sheet-modal').classList.remove('hidden');
+    }
+
+    function closeSheetModal() {
+      document.getElementById('sheet-modal').classList.add('hidden');
+    }
+
+    function resetToDefaultUrl() {
+      state.scriptUrl = DEFAULT_SCRIPT_URL;
+      localStorage.setItem(STORAGE_KEY_SCRIPT_URL, DEFAULT_SCRIPT_URL);
+      document.getElementById('webapp-url-input').value = DEFAULT_SCRIPT_URL;
+      updateSyncBadge();
+      showToast('Reset to pre-configured Apps Script URL', 'info');
+    }
+
+    function saveAndConnectSheet() {
+      const url = document.getElementById('webapp-url-input').value.trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        showToast('Enter a valid Google Apps Script /exec URL.', 'error');
+        return;
+      }
+      state.scriptUrl = url;
+      localStorage.setItem(STORAGE_KEY_SCRIPT_URL, url);
+      updateSyncBadge();
+      closeSheetModal();
+      syncFromGoogleSheet(true);
+    }
+
+    function copyAppsScriptCode() {
+      const textarea = document.createElement('textarea');
+      textarea.value = APPS_SCRIPT_BACKEND_CODE;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied Apps Script backend code!', 'success');
+      } catch (err) {
+        showToast('Could not copy automatically—please copy from the code box.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function switchMobileTab(tab) {
+      const browseSec = document.getElementById('browse-section');
+      const shopSec = document.getElementById('shop-section');
+      const browseBtn = document.getElementById('mobile-tab-browse');
+      const shopBtn = document.getElementById('mobile-tab-shop');
+
+      if (tab === 'browse') {
+        browseSec.classList.remove('hidden');
+        shopSec.classList.add('hidden');
+        shopSec.classList.remove('flex');
+        browseBtn.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-white text-sand-900 shadow-2xs flex items-center justify-center gap-2';
+        shopBtn.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold text-sand-800/75 hover:text-sand-900 flex items-center justify-center gap-2';
+      } else {
+        browseSec.classList.add('hidden');
+        shopSec.classList.remove('hidden');
+        shopSec.classList.add('flex');
+        shopBtn.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-white text-sand-900 shadow-2xs flex items-center justify-center gap-2';
+        browseBtn.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold text-sand-800/75 hover:text-sand-900 flex items-center justify-center gap-2';
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-sage-700 text-white border-sage-600',
+        error: 'bg-terracotta-700 text-white border-terracotta-600',
+        info: 'bg-sand-900 text-sand-50 border-sand-800'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        info: 'fa-circle-info'
+      };
+      toast.className = `pointer-events-auto border rounded-2xl px-4 py-3 shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function cloneDeep(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
